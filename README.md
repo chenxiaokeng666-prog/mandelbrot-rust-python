@@ -106,7 +106,7 @@ bulb:     inside if (cx + 1)*(cx + 1) + cy*cy <= 1/16
 
 ## Speed results
 
-Measured with `scripts/benchmark.py`:
+Measured with `scripts/benchmark.py` (pass `--markdown` to print the table in Markdown format):
 
 - Image: 800 × 768 pixels
 - CPU: AMD Ryzen 7 260, 8 cores, 16 threads
@@ -170,7 +170,7 @@ The four image functions (`image_counts`, `image_counts_array`, `image_counts_pa
 - `scripts/draw.py`: computes the escape counts and saves the image as PNG. See "Run" for the options.
 - `scripts/mandel_py.py`: the same computation in pure Python, for the speed comparison. Run it directly to check that it gives the same counts as the Rust module.
 - `scripts/mandel_np.py`: the same computation with NumPy, for the speed comparison. Each step works on all pixels at once. Run it directly to check that it gives the same counts as the Rust module.
-- `scripts/benchmark.py`: measures the time of the Rust, NumPy and pure Python versions for the same image and prints a table. Options: `--n-cols`, `--max-iter`, `--repeats` (see `--help`).
+- `scripts/benchmark.py`: measures the time of the Rust, NumPy and pure Python versions for the same image and prints a table. Options: `--n-cols`, `--max-iter`, `--repeats`, `--markdown` (see `--help`).
 - `scripts/gil_demo.py`: measures one call of `image_counts_array`, two calls one after the other, and two calls in two threads. Because the Rust functions release the GIL, the two threads take about as long as one call.
 
 ## Project layout
