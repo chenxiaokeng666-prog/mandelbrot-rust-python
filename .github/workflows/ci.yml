@@ -25,11 +25,10 @@ jobs:
         with:
           python-version: "3.14"
 
-      - name: Update Rust
+      - name: Install the Rust version form rust-toolchain.toml
         run: |
-          rustup update stable
-          rustup component add rustfmt clippy
-
+          rustup toolchain install
+          rustc --version
       - name: Check Rust formatting and lint
         run: |
           cargo fmt --check
