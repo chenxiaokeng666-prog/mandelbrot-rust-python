@@ -23,3 +23,11 @@ dev=["pytest","matplotlib","ruff"]
 [tool.ruff.lint]
 # also check the order and groups of imports
 extend-select = ["I"]
+
+[tool.ruff]
+# modules found as .py files in scripts/ belong to the project
+src = ["scripts"]
+
+[tool.ruff.lint.isort]
+# Rust module is not a .py file, so it is named here
+known-first-party = ["mandel_rs"]

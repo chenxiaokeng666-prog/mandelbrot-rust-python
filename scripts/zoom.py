@@ -4,11 +4,12 @@ import math
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-import coloring
-import mandel_rs
 import matplotlib.pyplot as plt
 from matplotlib.backend_bases import KeyEvent, MouseEvent
 from matplotlib.widgets import RectangleSelector
+
+import coloring
+import mandel_rs
 
 # image size in pixels: window on the plane always keeps this shape
 N_COLS = 800
