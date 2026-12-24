@@ -32,7 +32,7 @@ jobs:
       - name: Check Rust formatting and lint
         run: |
           cargo fmt --check
-          cargo clippy -- -D warnings
+          cargo clippy --all-targets -- -D warnings
 
       - name: Build, lint, and test
         run: |

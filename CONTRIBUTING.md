@@ -11,6 +11,7 @@ Contributions are welcome. This file explains how to set up the project, check a
 ## Set up
 
 Tested on Ubuntu 26 with Python 3.14 and Rust 1.100.
+Tested on Ubuntu 26 with Python 3.14. Rust version is set in `rust-toolchain.toml`; rustup installs it by itself, or with `rustup toolchain install` in the project folder.
 
 ```bash
 sudo apt install -y build-essential curl git python3 python3-venv python3-tk
@@ -38,9 +39,9 @@ Run these before every commit:
 
 ```bash
 cargo fmt
-cargo clippy
-ruff format scripts/ tests/
-ruff check scripts/ tests/
+cargo clippy --all-targets -- -D warnings
+ruff format .
+ruff check .
 pytest
 ```
 
