@@ -45,6 +45,32 @@ mod mandel_rs {
         escape_count(cx, cy, max_iter)
     }
 
+    /// Escape radius for smooth_count, squared. With a large radius, each
+    /// further step squares |z| almost exactly, so colors have no steps.
+    const SMOOTH_RADIUS_SQ: f64 = 256.0 * 256.0;
+
+    /// A fractional escape count for the point c = cx + cy*i, for colors without bands: n+1- log2(log |z|),
+    /// with n the steps until |z| < 256. Returns max_iter for points that don't escape.
+    #[pyfunction]
+    fn smooth_count(cx: f64, cy: f64, max_iter: u32) -> f64 {
+        if in_cardioid_or_bulb(cx, cy) {
+            return max_iter as f64;
+        }
+        let mut zx = 0.0;
+        let mut zy = 0.0;
+        let mut n = 0;
+        while n < max_iter && (zx * zx) + (zy * zy) <= SMOOTH_RADIUS_SQ {
+            (zx, zy) = step(zx, zy, cx, cy);
+            n += 1;
+        }
+        if n == max_iter {
+            return max_iter as f64;
+        }
+        // log |z| = 0.5 * log(|z|^2), so no square root is needed
+        let log_abs_z = 0.5 * ((zx * zx) + (zy * zy)).ln();
+        n as f64 + 1.0 - log_abs_z.ln() / std::f64::consts::LN_2
+    }
+
     /// Escape counts for one row of pixels at height cy.
     /// The row covers x_min..x_max and has `n_cols` pixels.
     /// Returns one count per pixel, from left to right.

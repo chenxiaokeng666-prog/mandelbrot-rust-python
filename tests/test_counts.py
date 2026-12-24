@@ -124,3 +124,18 @@ def test_escape_count_fast(cx, cy, expected):
     assert mandel_rs.escape_count_fast(cx, cy, 100) == mandel_rs.escape_count(
         cx, cy, 100
     )
+
+
+SMOOTH_CASES = [
+    (1.0, 0.0, 3.2956),  # c = 1, escape_count 3
+    (2.0, 0.0, 2.1367),  # c = 2, escape_count 2
+    (0.5, 0.0, 5.7684),  # c = 0.5, escape_count 5
+    (-0.4375, 0.8, 6.6335),  # c = -0.4375 + 0.8i, escape_count 6
+    (-1.0, 0.0, 100.0),  # c = -1: inside the set
+    (0.0, 1.0, 100.0),  # c = i: inside the set
+]
+
+
+@pytest.mark.parametrize("cx, cy, expected", SMOOTH_CASES)
+def test_smooth_count(cx, cy, expected):
+    assert mandel_rs.smooth_count(cx, cy, 100) == pytest.approx(expected, abs=1e-4)
