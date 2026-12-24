@@ -41,7 +41,7 @@ jobs:
           pip install --upgrade pip
           pip install maturin
           pip install --group dev
-          ruff format --check scripts/ tests/
-          ruff check scripts/ tests/
+          ruff format --check .
+          ruff check .
           maturin develop --release
           pytest -v
