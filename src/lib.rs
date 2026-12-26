@@ -79,16 +79,17 @@ mod mandel_rs {
         row_counts_with(escape_count, n_cols, x_min, x_max, cy, max_iter)
     }
 
-    /// Escape counts for one row of n_cols pixels at height cy.
-    /// `count` is the function for one point: escape_count or escape_count_fast.
-    fn row_counts_with(
-        count: fn(f64, f64, u32) -> u32,
+    /// Values for one row of n_cols pixels at height cy.
+    /// `count` is the function for one point: escape_count, escape_count_fast or smooth_count.
+    /// T is the type it returns (u32 or f64).
+    fn row_counts_with<T>(
+        count: fn(f64, f64, u32) -> T,
         n_cols: usize,
         x_min: f64,
         x_max: f64,
         cy: f64,
         max_iter: u32,
-    ) -> Vec<u32> {
+    ) -> Vec<T> {
         // width of one pixel on the plane
         let dx = (x_max - x_min) / n_cols as f64;
         let mut counts = Vec::with_capacity(n_cols);
@@ -228,6 +229,42 @@ mod mandel_rs {
             let counts = rows.concat();
             // the same numbers, seen as a table of n_rows x n_cols
             Array2::from_shape_vec((n_rows, n_cols), counts)
+                .expect("counts has n_rows * n_cols values")
+        });
+        // GIL is back: now rust may create python object
+        table.into_pyarray(py)
+    }
+
+    /// Smooth counts (see smooth_count) for the whole image, as a NumPy array of f64, computed on all CPU cores.
+    #[allow(clippy::too_many_arguments)]
+    #[pyfunction]
+    fn image_smooth<'py>(
+        py: Python<'py>,
+        n_cols: usize,
+        n_rows: usize,
+        x_min: f64,
+        x_max: f64,
+        y_min: f64,
+        y_max: f64,
+        max_iter: u32,
+    ) -> Bound<'py, PyArray2<f64>> {
+        // release the GIL while computing: this prat uses no [python objects]
+        let table = py.detach(|| {
+            // height of one row on the plane
+            let dy = (y_max - y_min) / n_rows as f64;
+            // one task per row: rayon gives the tasks to the CPU cores
+            let rows: Vec<Vec<f64>> = (0..n_rows)
+                .into_par_iter()
+                .map(|row| {
+                    // start at the top (y_max) and go down; + 0.5 = middle of the row
+                    let cy = y_max - (row as f64 + 0.5) * dy;
+                    row_counts_with(smooth_count, n_cols, x_min, x_max, cy, max_iter)
+                })
+                .collect();
+            // all rows one ofter another in one flat list
+            let values = rows.concat();
+            // the same numbers, seen as a table of n_rows x n_cols
+            Array2::from_shape_vec((n_rows, n_cols), values)
                 .expect("counts has n_rows * n_cols values")
         });
         // GIL is back: now rust may create python object

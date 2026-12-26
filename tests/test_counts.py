@@ -54,6 +54,28 @@ def test_image_4x3(image_func):
     assert np.array_equal(counts, EXPECTED_4X3)
 
 
+EXPECTED_SMOOTH_4X3 = [
+    [3.3040, 4.2478, 6.6335, 6.0901],
+    [100.0, 100.0, 100.0, 100.0],
+    [3.3040, 4.2478, 6.6335, 6.0901],
+]
+
+
+def test_image_smooth_4x3():
+    smooths = mandel_rs.image_smooth(4, 3, -2.0, 0.5, -1.2, 1.2, 100)
+    expected = np.array(EXPECTED_SMOOTH_4X3)
+
+    assert smooths == pytest.approx(expected, abs=1e-4)
+    # inside points must be exactly max_iter, because to_rgba finds them with ==
+    assert np.all(smooths[1] == 100.0)
+
+
+def test_image_smooth_shape_and_type():
+    smooths = mandel_rs.image_smooth(4, 3, -2.0, 0.5, -1.2, 1.2, 100)
+    assert smooths.shape == (3, 4)
+    assert smooths.dtype == np.float64
+
+
 @pytest.mark.parametrize(
     "image_func",
     [
@@ -139,3 +161,10 @@ SMOOTH_CASES = [
 @pytest.mark.parametrize("cx, cy, expected", SMOOTH_CASES)
 def test_smooth_count(cx, cy, expected):
     assert mandel_rs.smooth_count(cx, cy, 100) == pytest.approx(expected, abs=1e-4)
+
+
+def test_image_smooth_not_below_counts():
+    counts = mandel_rs.image_counts_fast(200, 192, -2.0, 0.5, -1.2, 1.2, 100)
+    smooths = mandel_rs.image_smooth(200, 192, -2.0, 0.5, -1.2, 1.2, 100)
+    assert counts.shape == smooths.shape == (192, 200)
+    assert np.all(smooths >= counts)
