@@ -242,26 +242,17 @@ mod mandel_rs {
         y_max: f64,
         max_iter: u32,
     ) -> Bound<'py, PyArray2<u32>> {
-        let table = py.detach(|| {
-            // height of one row on the plane
-            let dy = (y_max - y_min) / n_rows as f64;
-            // one task per row: rayon gives the tasks to the CPU cores
-            let rows: Vec<Vec<u32>> = (0..n_rows)
-                .into_par_iter()
-                .map(|row| {
-                    // start at the top (y_max) and go down; + 0.5 = middle of the row
-                    let cy = y_max - (row as f64 + 0.5) * dy;
-                    row_counts_with(escape_count_fast, n_cols, x_min, x_max, cy, max_iter)
-                })
-                .collect();
-            // all rows one ofter another in one flat list
-            let counts = rows.concat();
-            // the same numbers, seen as a table of n_rows x n_cols
-            Array2::from_shape_vec((n_rows, n_cols), counts)
-                .expect("counts has n_rows * n_cols values")
-        });
-        // GIL is back: now rust may create python object
-        table.into_pyarray(py)
+        image_counts_with(
+            py,
+            escape_count_fast,
+            n_cols,
+            n_rows,
+            x_min,
+            x_max,
+            y_min,
+            y_max,
+            max_iter,
+        )
     }
 
     /// Smooth counts (see smooth_count) for the whole image, as a NumPy array of f64, computed on all CPU cores.
@@ -277,27 +268,17 @@ mod mandel_rs {
         y_max: f64,
         max_iter: u32,
     ) -> Bound<'py, PyArray2<f64>> {
-        // release the GIL while computing: this prat uses no [python objects]
-        let table = py.detach(|| {
-            // height of one row on the plane
-            let dy = (y_max - y_min) / n_rows as f64;
-            // one task per row: rayon gives the tasks to the CPU cores
-            let rows: Vec<Vec<f64>> = (0..n_rows)
-                .into_par_iter()
-                .map(|row| {
-                    // start at the top (y_max) and go down; + 0.5 = middle of the row
-                    let cy = y_max - (row as f64 + 0.5) * dy;
-                    row_counts_with(smooth_count, n_cols, x_min, x_max, cy, max_iter)
-                })
-                .collect();
-            // all rows one ofter another in one flat list
-            let values = rows.concat();
-            // the same numbers, seen as a table of n_rows x n_cols
-            Array2::from_shape_vec((n_rows, n_cols), values)
-                .expect("counts has n_rows * n_cols values")
-        });
-        // GIL is back: now rust may create python object
-        table.into_pyarray(py)
+        image_counts_with(
+            py,
+            smooth_count,
+            n_cols,
+            n_rows,
+            x_min,
+            x_max,
+            y_min,
+            y_max,
+            max_iter,
+        )
     }
 
     /// True if c = cx + cy*i is inside the main cardioid or the period-2 bulb
