@@ -17,7 +17,7 @@ Draws the Mandelbrot set. Rust computes how many steps each pixel needs to escap
 
 ## Features
 
-- **Fast.** Rust computes the default 800 × 768 image in about 1 ms on all CPU cores. Pure Python needs about 1.5 s for the same image.
+- **Fast.** Rust computes the default 800 × 768 image in about 3 ms on all CPU cores. pure Python needs about 1.5 s for the same work. With a shortcut for the largest black shapes, Rust needs about 1 ms.
 - **Interactive zoom.** Draw a rectangle with the mouse, and the window shows that part of the set in full detail, down to the limit of `f64` numbers.
 - **Banded or smooth colors.** Any matplotlib colormap, with or without the color bands around the set.
 - **A fair speed comparison.** The same computation in pure Python, NumPy and Rust, with a benchmark script and the results below.
@@ -113,7 +113,7 @@ python scripts/draw.py --x-min -0.8 --x-max -0.7 --y-min 0.05 --y-max 0.15 --max
 </p>
 
 > [!TIP]
-> When you zoom in, raise `--max-iter`. Near the edge of the set, points need more steps before they escape, and with too few steps the edge gets blurry.
+> When you zoom in, raise `--max-iter`. Near the edge of the set, points need more steps before they escape. With too few steps, they are drawn black, as if they were inside the set.
 
 ### Interactive zoom
 
@@ -136,7 +136,7 @@ python scripts/zoom.py
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["Python script<br>draw.py or zoom.py"] -- "window, size, max_iter" --> B["Rust module<br>mandel_rs"]
     B -- "escape counts<br>(NumPy array)" --> C["coloring.py<br>log scale, colormap"]
     C -- "RGBA pixels" --> D["PNG file or<br>matplotlib window"]
