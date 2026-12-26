@@ -25,15 +25,23 @@ jobs:
         with:
           python-version: "3.14"
 
-      - name: Update Rust
-        run: rustup update stable
+      - name: Install the Rust version form rust-toolchain.toml
+        run: |
+          rustup toolchain install
+          rustc --version
+      - name: Check Rust formatting and lint
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
 
-      - name: Build and test
+      - name: Build, lint, and test
         run: |
           python -m venv .venv
           source .venv/bin/activate
           pip install --upgrade pip
           pip install maturin
           pip install --group dev
+          ruff format --check .
+          ruff check .
           maturin develop --release
           pytest -v

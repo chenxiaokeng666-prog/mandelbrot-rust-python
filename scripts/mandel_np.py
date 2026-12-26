@@ -2,6 +2,7 @@
 
 import numpy as np
 
+
 def image_counts(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter):
     """Escape counts for the whole image, as a NumPy array of n_rows x n_cols."""
     # width and height of one pixel on the plane

@@ -1,11 +1,14 @@
+"""Saves an image of the Mandelbrot set as a PNG file."""
+
 import argparse
-import numpy as np
-import mandel_rs
-import coloring
-import matplotlib
-import matplotlib.pyplot as plt
 from pathlib import Path
 
+import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+
+import coloring
+import mandel_rs
 
 # Rust functions that compute the escape counts; all give the same counts
 METHODS = {
@@ -50,9 +53,18 @@ parser.add_argument(
     default="fast",
     help="which Rust function computes the counts",
 )
+parser.add_argument(
+    "--smooth",
+    action="store_true",
+    help="smooth colors without bands (uses image_smooth); --method is ignored",
+)
 args = parser.parse_args()
 if args.x_min >= args.x_max or args.y_min >= args.y_max:
     parser.error("x-min must be smaller than x-max, and y-min smaller than y-max")
+if args.n_cols < 1:
+    parser.error("n-cols must be at least 1")
+if args.max_iter < 1:
+    parser.error("max-iter must be at least 1")
 if args.cmap not in matplotlib.colormaps:
     parser.error(
         f"unknown colormap {args.cmap!r}: not a matplotlib colormap "
@@ -60,13 +72,15 @@ if args.cmap not in matplotlib.colormaps:
     )
 
 
-# same scale left-right and up-down, so the picture is not stretched
-n_rows = round(args.n_cols * (args.y_max - args.y_min) / (args.x_max - args.x_min))
+# same scale left-right and up-down, so the picture is not stretched;
+# at least 1 row, so a very flat window still gives an image
+n_rows = max(
+    1, round(args.n_cols * (args.y_max - args.y_min) / (args.x_max - args.x_min))
+)
 
-compute = METHODS[args.method]
-# np.asarray: "lists" returns a list of lists, the other methods a NumPy array
-image = np.asarray(
-    compute(
+if args.smooth:
+    # fractional counts (f64), for colors without bands
+    image = mandel_rs.image_smooth(
         args.n_cols,
         n_rows,
         args.x_min,
@@ -75,7 +89,21 @@ image = np.asarray(
         args.y_max,
         args.max_iter,
     )
-)
+else:
+    compute = METHODS[args.method]
+    # np.asarray: "lists" returns a list of lists, the other methods a NumPy array
+    image = np.asarray(
+        compute(
+            args.n_cols,
+            n_rows,
+            args.x_min,
+            args.x_max,
+            args.y_min,
+            args.y_max,
+            args.max_iter,
+        )
+    )
+
 
 print(image.shape, image.dtype, image.min(), image.max())
 

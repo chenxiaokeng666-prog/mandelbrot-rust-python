@@ -1,0 +1,5 @@
+[toolchain]
+# Rust version for this project, on every machine and in CI;
+# change it in a pull request to move to a newer Rust
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
