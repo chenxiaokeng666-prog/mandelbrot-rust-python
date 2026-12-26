@@ -36,6 +36,11 @@ parser.add_argument(
     default=5,
     help="runs for Rust and NumPy; the shortest time counts",
 )
+parser.add_argument(
+    "--markdown",
+    action="store_true",
+    help="print the table in Markdown, as in the README",
+)
 args = parser.parse_args()
 
 # the whole set, as in draw.py
@@ -55,8 +60,6 @@ t_numpy = best_time(mandel_np.image_counts, image_args, args.repeats)
 # pure Python is slow, so it runs only once
 t_python = best_time(mandel_py.image_counts, image_args, 1)
 
-print()
-print(f"{'version':<27}{'time (ms)':>11}{'vs Python':>12}")
 rows = [
     ("pure Python", "Pure Python", t_python),
     ("NumPy", "NumPy", t_numpy),
@@ -69,6 +72,13 @@ rows = [
         t_rust_fast,
     ),
 ]
-
-for name, _, t in rows:
-    print(f"{name:<27}{t * 1000:>11.1f}{t_python / t:>11.1f}x")
+print()
+if args.markdown:
+    print(f"| Version | `max_iter = {args.max_iter}` | Speedup |")
+    print("| :--- | ---: | ---: |")
+    for _, name, t in rows:
+        print(f"| {name} | {t * 1000:.1f} ms | {t_python / t:.1f}x |")
+else:
+    print(f"{'version':<27}{'time (ms)':>11}{'vs Python':>12}")
+    for name, _, t in rows:
+        print(f"{name:<27}{t * 1000:>11.1f}{t_python / t:>11.1f}x")
