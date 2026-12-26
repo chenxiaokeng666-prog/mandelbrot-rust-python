@@ -67,6 +67,13 @@ This writes `output/mandelbrot.png`, 800 × 768 pixels. The window is the part o
 | `--output` | `output/mandelbrot.png` | Output PNG file path |
 | `--cmap` | `magma` | Matplotlib colormap name, e.g. `viridis` or `twilight` |
 | `--method` | `fast` | Rust function that computes the counts: `lists`, `array`, `parallel` or `fast` |
+| `--smooth` | off | Smooth colors without bands (see "How it works"); `--method` is ignored |
+
+For colors without bands:
+
+```bash
+python scripts/draw.py --smooth
+```
 
 Example: a zoom into "seahorse valley".
 
@@ -101,6 +108,15 @@ bulb:     inside if (cx + 1)*(cx + 1) + cy*cy <= 1/16
 ```
 
 `image_counts_fast` runs this test first and returns max_iter at once for points inside a shape. For all other points it runs the loop as before.
+
+With `--smooth`, the colors come from a fractional count instead of the escape count. Once `z` is large, each step squares it, so `log |z|` doubles and `log2(log |z|)` grows by 1 per step. So `smooth = n + 1 - log2(log |z|)` changes gradually from pixel to pixel, and the colors have no bands. For this count the loop stops at |z| > 256 instead of 2, because "each step squares z" is only accurate when |z| is large. Points that don't escape get exactly max_iter, so they stay black.
+
+<p>
+  <img src="docs/mandelbrot.png" width="400" alt="The Mandelbrot set with color bands">
+  <img src="docs/mandelbrot_smooth.png" width="400" alt="The Mandelbrot set with smooth colors">
+</p>
+
+The left image uses the escape count, the right one `--smooth`. The difference shows far from the set, where the counts are small: the purple rings on the left are bands of equal count. Close to the edge of the set, counts are large, and neighboring counts get almost the same color even without `--smooth`.
 
 `scripts/draw.py` colors the image with the matplotlib colormap "magma" by default; `--cmap` chooses another one. Points inside the set are black. For the other points the color comes from `log(escape count)`: most points escape after only a few steps, and the log spreads these small counts over a larger part of the colormap.
 
@@ -156,8 +172,10 @@ The last row uses the shortcut from "How it works": points inside the main cardi
 - `mandel_rs.image_counts_array(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the same counts as `image_counts`, as a NumPy array of shape `(n_rows, n_cols)` with type `uint32`. Faster, because Rust doesn't build a Python list for each row.
 - `mandel_rs.image_counts_parallel(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the same NumPy array as `image_counts_array`, but the rows are computed in parallel on all CPU cores (Rust library rayon).
 - `mandel_rs.image_counts_fast(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: the same NumPy array as image_counts_parallel, with escape_count_fast for each pixel. `scripts/draw.py` uses this one.
+- `mandel_rs.smooth_count(cx, cy, max_iter)`: the fractional count for one point (see "How it works"); max_iter for points that don't escape.
+- `mandel_rs.image_smooth(n_cols, n_rows, x_min, x_max, y_min, y_max, max_iter)`: smooth_count for the whole image, as a NumPy array of float64, computed on all CPU cores.
 
-The four image functions (`image_counts`, `image_counts_array`, `image_counts_parallel`, `image_counts_fast`) release Python's GIL while they compute, so other Python threads can run at the same time.
+The five image functions (`image_counts`, `image_counts_array`, `image_counts_parallel`, `image_counts_fast`, `image_smooth`) release Python's GIL while they compute, so other Python threads can run at the same time.
 
 ## Scripts
 

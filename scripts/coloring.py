@@ -13,7 +13,8 @@ def to_rgba(counts, max_iter, cmap_name="magma"):
     """
     inside = counts == max_iter
     # hide inside points; colormap gives hidden points its "bad" color
-    colored = np.ma.masked_where(inside, np.log(counts))
+    # smooth counts can be below 1 far away from set; there log(1) = 0 is used
+    colored = np.ma.masked_where(inside, np.log(np.maximum(counts, 1.0)))
     cmap = matplotlib.colormaps[cmap_name].with_extremes(bad="black")
     # vmax is not given, so it is largest value outside the set, as before
     norm = Normalize(vmin=-1.0)

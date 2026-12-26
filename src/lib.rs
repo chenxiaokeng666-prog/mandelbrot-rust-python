@@ -45,6 +45,32 @@ mod mandel_rs {
         escape_count(cx, cy, max_iter)
     }
 
+    /// Escape radius for smooth_count, squared. With a large radius, each
+    /// further step squares |z| almost exactly, so colors have no steps.
+    const SMOOTH_RADIUS_SQ: f64 = 256.0 * 256.0;
+
+    /// A fractional escape count for the point c = cx + cy*i, for colors without bands: n+1- log2(log |z|),
+    /// with n the steps until |z| < 256. Returns max_iter for points that don't escape.
+    #[pyfunction]
+    fn smooth_count(cx: f64, cy: f64, max_iter: u32) -> f64 {
+        if in_cardioid_or_bulb(cx, cy) {
+            return max_iter as f64;
+        }
+        let mut zx = 0.0;
+        let mut zy = 0.0;
+        let mut n = 0;
+        while n < max_iter && (zx * zx) + (zy * zy) <= SMOOTH_RADIUS_SQ {
+            (zx, zy) = step(zx, zy, cx, cy);
+            n += 1;
+        }
+        if n == max_iter {
+            return max_iter as f64;
+        }
+        // log |z| = 0.5 * log(|z|^2), so no square root is needed
+        let log_abs_z = 0.5 * ((zx * zx) + (zy * zy)).ln();
+        n as f64 + 1.0 - log_abs_z.ln() / std::f64::consts::LN_2
+    }
+
     /// Escape counts for one row of pixels at height cy.
     /// The row covers x_min..x_max and has `n_cols` pixels.
     /// Returns one count per pixel, from left to right.
@@ -53,16 +79,17 @@ mod mandel_rs {
         row_counts_with(escape_count, n_cols, x_min, x_max, cy, max_iter)
     }
 
-    /// Escape counts for one row of n_cols pixels at height cy.
-    /// `count` is the function for one point: escape_count or escape_count_fast.
-    fn row_counts_with(
-        count: fn(f64, f64, u32) -> u32,
+    /// Values for one row of n_cols pixels at height cy.
+    /// `count` is the function for one point: escape_count, escape_count_fast or smooth_count.
+    /// T is the type it returns (u32 or f64).
+    fn row_counts_with<T>(
+        count: fn(f64, f64, u32) -> T,
         n_cols: usize,
         x_min: f64,
         x_max: f64,
         cy: f64,
         max_iter: u32,
-    ) -> Vec<u32> {
+    ) -> Vec<T> {
         // width of one pixel on the plane
         let dx = (x_max - x_min) / n_cols as f64;
         let mut counts = Vec::with_capacity(n_cols);
@@ -202,6 +229,42 @@ mod mandel_rs {
             let counts = rows.concat();
             // the same numbers, seen as a table of n_rows x n_cols
             Array2::from_shape_vec((n_rows, n_cols), counts)
+                .expect("counts has n_rows * n_cols values")
+        });
+        // GIL is back: now rust may create python object
+        table.into_pyarray(py)
+    }
+
+    /// Smooth counts (see smooth_count) for the whole image, as a NumPy array of f64, computed on all CPU cores.
+    #[allow(clippy::too_many_arguments)]
+    #[pyfunction]
+    fn image_smooth<'py>(
+        py: Python<'py>,
+        n_cols: usize,
+        n_rows: usize,
+        x_min: f64,
+        x_max: f64,
+        y_min: f64,
+        y_max: f64,
+        max_iter: u32,
+    ) -> Bound<'py, PyArray2<f64>> {
+        // release the GIL while computing: this prat uses no [python objects]
+        let table = py.detach(|| {
+            // height of one row on the plane
+            let dy = (y_max - y_min) / n_rows as f64;
+            // one task per row: rayon gives the tasks to the CPU cores
+            let rows: Vec<Vec<f64>> = (0..n_rows)
+                .into_par_iter()
+                .map(|row| {
+                    // start at the top (y_max) and go down; + 0.5 = middle of the row
+                    let cy = y_max - (row as f64 + 0.5) * dy;
+                    row_counts_with(smooth_count, n_cols, x_min, x_max, cy, max_iter)
+                })
+                .collect();
+            // all rows one ofter another in one flat list
+            let values = rows.concat();
+            // the same numbers, seen as a table of n_rows x n_cols
+            Array2::from_shape_vec((n_rows, n_cols), values)
                 .expect("counts has n_rows * n_cols values")
         });
         // GIL is back: now rust may create python object
