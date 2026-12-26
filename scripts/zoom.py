@@ -51,7 +51,7 @@ class ZoomViewer:
             spancoords="pixels",
             useblit=True,
         )
-        # key "b" goes back to perv view
+        # Press "b" to return to the previous view.
         self.fig.canvas.mpl_connect("key_press_event", self.on_key)
 
     def request(self, window, max_iter):
@@ -71,7 +71,7 @@ class ZoomViewer:
         self.display(rgba, window, max_iter, elapsed)
 
     def on_key(self, event: KeyEvent):
-        """called my matplotlib for every key press in window"""
+        """Called by Matplotlib for every key press in the window."""
         if event.key == "b" and self.history and self.pending is None:
             rgba, window, max_iter, elapsed = self.history.pop()
             self.display(rgba, window, max_iter, elapsed)

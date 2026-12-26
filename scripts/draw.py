@@ -1,3 +1,5 @@
+"""Saves an image of the Mandelbrot set as a PNG file."""
+
 import argparse
 from pathlib import Path
 
