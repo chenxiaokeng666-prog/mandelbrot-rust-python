@@ -10,7 +10,6 @@ Contributions are welcome. This file explains how to set up the project, check a
 
 ## Set up
 
-Tested on Ubuntu 26 with Python 3.14 and Rust 1.100.
 Tested on Ubuntu 26 with Python 3.14. Rust version is set in `rust-toolchain.toml`; rustup installs it by itself, or with `rustup toolchain install` in the project folder.
 
 ```bash
