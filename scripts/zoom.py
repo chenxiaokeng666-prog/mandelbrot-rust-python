@@ -51,6 +51,7 @@ class ZoomViewer:
             spancoords="pixels",
             useblit=True,
         )
+        # "b" goes back one view, "0" shows the whole set
         self.fig.canvas.mpl_connect("key_press_event", self.on_key)
 
     def request(self, window, max_iter):
@@ -70,16 +71,18 @@ class ZoomViewer:
         self.display(rgba, window, max_iter, elapsed)
 
     def on_key(self, event: KeyEvent):
-        """Navigate between completed views."""
+        """Called by Matplotlib for every key press in the window."""
         if self.pending is not None or not self.history:
             return
         if event.key == "b":
             self.display(*self.history.pop())
         elif event.key == "0" and self.window != START_WINDOW:
             self.remember_view()
+            # the first view is always at the bottom of the history
             self.display(*self.history[0])
 
     def remember_view(self):
+        """Saves the current view, so that key "b" can return to it."""
         self.history.append((self.rgba, self.window, self.max_iter, self.elapsed))
 
     def display(self, rgba, window, max_iter, elapsed):

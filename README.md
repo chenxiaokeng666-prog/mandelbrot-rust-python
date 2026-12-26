@@ -17,7 +17,7 @@ Draws the Mandelbrot set. Rust computes how many steps each pixel needs to escap
 
 ## Features
 
-- **Fast.** Rust computes the default 800 × 768 image in about 3 ms on all CPU cores. pure Python needs about 1.5 s for the same work. With a shortcut for the largest black shapes, Rust needs about 1 ms.
+- **Fast.** Rust computes the default 800 × 768 image in about 3 ms on all CPU cores. Pure Python needs about 1.5 s for the same work. With a shortcut for the largest black shapes, Rust needs about 1 ms.
 - **Interactive zoom.** Draw a rectangle with the mouse, and the window shows that part of the set in full detail, down to the limit of `f64` numbers.
 - **Banded or smooth colors.** Any matplotlib colormap, with or without the color bands around the set.
 - **A fair speed comparison.** The same computation in pure Python, NumPy and Rust, with a benchmark script and the results below.
