@@ -125,6 +125,7 @@ python scripts/zoom.py
 | :--- | :--- |
 | Drag with the left mouse button | Zooms into the rectangle. It grows to the shape of the image, so pixels stay square. |
 | <kbd>b</kbd> | Goes back to the previous view. |
+| <kbd>0</kbd> | Shows the whole set. Press <kbd>b</kbd> to return to your zoom. |
 
 - `max_iter` starts at 100 and grows by 100 for each zoom factor of 10, so the edge of the set stays sharp in deep zooms.
 - The title shows the window, `max_iter` and how long the view took to compute.
